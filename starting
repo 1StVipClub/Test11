@@ -1,0 +1,2900 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إدارة المحادثات الاحترافية - VipClub</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/emoji-mart@latest/dist/browser.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    
+    <style>
+        :root {
+            --whatsapp-dark: #0c1317;
+            --whatsapp-dark-2: #111b21;
+            --whatsapp-dark-3: #202c33;
+            --whatsapp-dark-4: #2a3942;
+            --whatsapp-green: #005c4b;
+            --whatsapp-green-light: #008069;
+            --whatsapp-blue: #53bdeb;
+            --text-primary: #e9edef;
+            --text-secondary: #8696a0;
+            --text-muted: #667781;
+            --border-color: #303d45;
+            --online: #00a884;
+            --away: #ffb347;
+            --offline: #8696a0;
+            --danger: #f15c6d;
+            --warning: #ffb347;
+            --success: #00a884;
+        }
+
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif; 
+            background: var(--whatsapp-dark); 
+            margin: 0; 
+            display: flex; 
+            height: 100vh; 
+            overflow: hidden;
+            color: var(--text-primary);
+        }
+
+        .users-sidebar {
+            width: 380px; 
+            background: var(--whatsapp-dark-2); 
+            border-left: 1px solid var(--border-color);
+            display: flex; 
+            flex-direction: column; 
+            z-index: 100; 
+            position: relative;
+        }
+
+        .sidebar-header { 
+            padding: 15px 20px; 
+            background: var(--whatsapp-dark-3); 
+            color: var(--text-primary); 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .sidebar-search-wrap { 
+            padding: 12px 15px; 
+            background: var(--whatsapp-dark-3); 
+            border-bottom: 1px solid var(--border-color); 
+        }
+        
+        .search-input-inner {
+            display: flex; 
+            align-items: center; 
+            background: var(--whatsapp-dark-4); 
+            border: none; 
+            border-radius: 8px; 
+            padding: 8px 12px;
+        }
+        
+        .search-input-inner input { 
+            border: none; 
+            outline: none; 
+            width: 100%; 
+            padding: 5px; 
+            font-size: 0.9rem; 
+            background: transparent;
+            color: var(--text-primary);
+            font-family: inherit;
+        }
+        
+        .search-input-inner input::placeholder {
+            color: var(--text-muted);
+        }
+        
+        .search-input-inner i { 
+            color: var(--text-secondary); 
+            margin-left: 8px;
+        }
+
+        .sidebar-refresh-btn {
+            background: var(--whatsapp-dark-4);
+            border: none;
+            color: var(--text-secondary);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+        
+        .sidebar-refresh-btn:hover { 
+            background: var(--whatsapp-dark-3); 
+            color: var(--text-primary);
+            transform: rotate(90deg);
+        }
+        
+        .rotate-anim { animation: spin 0.6s ease-in-out; }
+        
+        @keyframes spin { 
+            100% { transform: rotate(360deg); } 
+        }
+
+        .sidebar-tabs { 
+            display: flex; 
+            background: var(--whatsapp-dark-3); 
+            border-bottom: 1px solid var(--border-color); 
+        }
+        
+        .tab { 
+            flex: 1; 
+            padding: 14px; 
+            text-align: center; 
+            cursor: pointer; 
+            font-size: 0.85rem; 
+            transition: 0.3s; 
+            color: var(--text-secondary); 
+            position: relative;
+            font-weight: 500;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab.active { 
+            color: var(--whatsapp-blue); 
+            border-bottom: 3px solid var(--whatsapp-blue);
+            background: var(--whatsapp-dark);
+        }
+        
+        .tab-badge {
+            background: var(--whatsapp-blue);
+            color: var(--text-primary);
+            font-size: 0.7rem;
+            padding: 2px 6px;
+            border-radius: 10px;
+            margin-right: 5px;
+        }
+
+        .user-list { 
+            flex: 1; 
+            overflow-y: auto; 
+            background: var(--whatsapp-dark-2);
+        }
+        
+        .user-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .user-list::-webkit-scrollbar-track {
+            background: var(--whatsapp-dark);
+        }
+        
+        .user-list::-webkit-scrollbar-thumb {
+            background: var(--whatsapp-dark-4);
+            border-radius: 3px;
+        }
+        
+        .user-item {
+            padding: 16px; 
+            border-bottom: 1px solid var(--border-color); 
+            cursor: pointer;
+            display: flex; 
+            flex-direction: column; 
+            position: relative; 
+            transition: all 0.2s;
+            background: var(--whatsapp-dark-2);
+        }
+        
+        .user-item:hover { 
+            background: var(--whatsapp-dark-3); 
+        }
+        
+        .user-item.active { 
+            background: var(--whatsapp-dark-4); 
+        }
+        
+        .user-item.escalated { 
+            background: rgba(239, 68, 68, 0.1); 
+            border-right: 4px solid var(--danger);
+        }
+        
+        .user-item.archived {
+            opacity: 0.7;
+            background: var(--whatsapp-dark);
+        }
+
+        .user-info-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 8px;
+        }
+
+        .user-name-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .user-nickname {
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .user-id-tag { 
+            font-size: 0.75rem; 
+            background: var(--whatsapp-dark-4); 
+            color: var(--text-secondary); 
+            padding: 3px 8px; 
+            border-radius: 12px; 
+            margin-left: 8px; 
+            font-family: 'Monaco', 'Courier New', monospace; 
+            font-weight: 400;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+        
+        .copy-id-btn {
+            cursor: pointer;
+            color: var(--whatsapp-blue);
+            transition: 0.2s;
+            font-size: 0.7rem;
+        }
+        
+        .copy-id-btn:hover {
+            color: var(--text-primary);
+            transform: scale(1.1);
+        }
+
+        .user-status {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            margin-top: 2px;
+        }
+        
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+        
+        .status-online { background-color: var(--online); }
+        .status-away { background-color: var(--away); }
+        .status-offline { background-color: var(--offline); }
+
+        .item-actions { 
+            position: absolute; 
+            left: 10px; 
+            top: 50%; 
+            transform: translateY(-50%);
+            display: flex; 
+            gap: 5px; 
+            opacity: 0; 
+            transition: 0.3s; 
+            z-index: 5; 
+            background: var(--whatsapp-dark-4);
+            padding: 5px;
+            border-radius: 6px;
+        }
+        
+        .user-item:hover .item-actions { 
+            opacity: 1; 
+        }
+        
+        .action-icon { 
+            font-size: 0.8rem; 
+            padding: 6px; 
+            border-radius: 4px; 
+            background: var(--whatsapp-dark-3); 
+            color: var(--text-secondary); 
+            transition: 0.2s; 
+            width: 28px;
+            height: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .action-icon:hover { 
+            background: var(--whatsapp-blue); 
+            color: white; 
+        }
+
+        .chat-area { 
+            flex: 1; 
+            display: flex; 
+            flex-direction: column; 
+            background: var(--whatsapp-dark); 
+            position: relative; 
+        }
+        
+        .chat-header {
+            padding: 15px 20px; 
+            background: var(--whatsapp-dark-3); 
+            border-bottom: 1px solid var(--border-color);
+            display: flex; 
+            justify-content: space-between; 
+            align-items: center;
+            height: auto; 
+            min-height: 70px; 
+            box-sizing: border-box; 
+            flex-wrap: wrap; 
+            gap: 10px;
+        }
+
+        .user-header-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--whatsapp-green), var(--whatsapp-blue));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            font-size: 16px;
+        }
+
+        .header-text-info {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            min-width: 0;
+        }
+
+        #currentUserName {
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        #currentUserDisplayId {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            font-family: 'Monaco', 'Courier New', monospace;
+        }
+
+        #statusIndicator {
+            font-size: 0.7rem;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+
+        .chat-search-box {
+            display: flex; 
+            align-items: center; 
+            background: var(--whatsapp-dark-4); 
+            border-radius: 20px; 
+            padding: 6px 15px; 
+            gap: 8px; 
+            border: none;
+        }
+        
+        .chat-search-box input { 
+            border: none; 
+            background: transparent; 
+            outline: none; 
+            font-size: 0.85rem; 
+            width: 150px; 
+            transition: 0.3s; 
+            color: var(--text-primary);
+        }
+        
+        .chat-search-box input:focus { 
+            width: 200px; 
+        }
+        
+        .chat-search-box i { 
+            color: var(--text-secondary); 
+            font-size: 0.8rem;
+        }
+
+        .header-btns { 
+            display: flex; 
+            gap: 8px; 
+            flex-wrap: wrap;
+        }
+        
+        .btn { 
+            padding: 8px 15px; 
+            border: none; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            font-size: 0.75rem; 
+            font-weight: 600; 
+            transition: all 0.3s; 
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 36px;
+        }
+        
+        .btn-refresh { 
+            background: var(--whatsapp-dark-4); 
+            color: var(--text-primary); 
+            border: 1px solid var(--border-color);
+        }
+        
+        .btn-refresh:hover { 
+            background: var(--whatsapp-dark-3); 
+        }
+        
+        .btn-quick-replies { 
+            background: var(--whatsapp-green-light); 
+            color: white; 
+        }
+        
+        .btn-quick-replies:hover { 
+            background: var(--whatsapp-green); 
+        }
+        
+        .btn-end { 
+            background: var(--warning); 
+            color: #000; 
+        }
+        
+        .btn-end:hover { 
+            background: #e68900; 
+        }
+        
+        .btn-delete-mine { 
+            background: var(--whatsapp-dark-4); 
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+        
+        .btn-delete-mine:hover { 
+            background: var(--whatsapp-dark-3); 
+        }
+        
+        .btn-delete-all { 
+            background: var(--danger); 
+            color: white; 
+        }
+        
+        .btn-delete-all:hover { 
+            background: #d03c4d; 
+        }
+
+        .quick-replies-panel {
+            position: absolute;
+            bottom: 85px;
+            right: 20px;
+            background: var(--whatsapp-dark-4);
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            z-index: 1000;
+            display: none;
+            width: 320px;
+            max-height: 400px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+        }
+        
+        .quick-replies-panel::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .quick-replies-panel::-webkit-scrollbar-thumb {
+            background: var(--whatsapp-dark-3);
+            border-radius: 3px;
+        }
+        
+        .quick-replies-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .quick-replies-header h4 {
+            margin: 0;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+        }
+        
+        .manage-quick-replies-btn {
+            background: var(--whatsapp-dark-3);
+            border: none;
+            color: var(--text-secondary);
+            padding: 5px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: 0.3s;
+        }
+        
+        .manage-quick-replies-btn:hover {
+            background: var(--whatsapp-blue);
+            color: white;
+        }
+        
+        .quick-reply-btn {
+            display: block;
+            width: 100%;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            background: var(--whatsapp-dark-3);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            cursor: pointer;
+            text-align: right;
+            font-size: 0.85rem;
+            color: var(--text-primary);
+            transition: all 0.3s;
+            font-family: inherit;
+        }
+        
+        .quick-reply-btn:hover {
+            background: var(--whatsapp-blue);
+            color: white;
+            transform: translateX(-3px);
+            border-color: var(--whatsapp-blue);
+        }
+        
+        .quick-reply-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 5px;
+            margin-top: 5px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .quick-reply-btn:hover .quick-reply-actions {
+            opacity: 1;
+        }
+        
+        .quick-reply-action-btn {
+            background: rgba(0,0,0,0.3);
+            border: none;
+            color: var(--text-primary);
+            width: 24px;
+            height: 24px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.7rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .quick-reply-action-btn:hover {
+            background: var(--whatsapp-blue);
+        }
+
+        .chat-messages {
+            flex: 1; 
+            padding: 20px; 
+            overflow-y: auto;
+            display: flex; 
+            flex-direction: column; 
+            gap: 12px;
+            background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png');
+            background-color: var(--whatsapp-dark-2);
+            background-blend-mode: overlay;
+        }
+        
+        .chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .chat-messages::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: var(--whatsapp-dark-4);
+            border-radius: 3px;
+        }
+
+        .highlight { 
+            background: rgba(255, 235, 59, 0.3); 
+            color: inherit; 
+            font-weight: bold; 
+            padding: 0 2px; 
+            border-radius: 3px; 
+        }
+
+        .msg-row { 
+            display: flex; 
+            align-items: flex-end; 
+            gap: 8px; 
+            max-width: 75%; 
+            position: relative; 
+        }
+        
+        .msg-row.admin { 
+            margin-left: auto; 
+            flex-direction: row-reverse;
+        }
+        
+        .msg-row.user { 
+            margin-right: auto; 
+            flex-direction: row;
+        }
+
+        .msg { 
+            padding: 8px 12px; 
+            border-radius: 12px; 
+            font-size: 0.9rem; 
+            position: relative; 
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1); 
+            line-height: 1.4;
+            word-break: break-word;
+        }
+        
+        .msg.admin { 
+            background: var(--whatsapp-green); 
+            color: white;
+            border-bottom-right-radius: 4px;
+        }
+        
+        .msg.user { 
+            background: var(--whatsapp-dark-4); 
+            color: var(--text-primary);
+            border-bottom-left-radius: 4px;
+        }
+        
+        .msg-options-trigger {
+            cursor: pointer; 
+            color: var(--text-secondary); 
+            padding: 8px; 
+            font-size: 0.9rem; 
+            transition: 0.2s; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center;
+            background: var(--whatsapp-dark-3);
+            border-radius: 50%;
+            width: 32px;
+            height: 32px;
+            opacity: 0;
+            visibility: hidden;
+        }
+        
+        .msg-row:hover .msg-options-trigger {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .msg-options-trigger:hover { 
+            color: var(--whatsapp-blue); 
+            background: var(--whatsapp-dark-4);
+        }
+
+        .msg-options-menu {
+            position: fixed;
+            background: var(--whatsapp-dark-4);
+            border-radius: 10px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.4);
+            z-index: 1000;
+            min-width: 180px;
+            overflow: hidden;
+            display: none;
+            border: 1px solid var(--border-color);
+        }
+        
+        .msg-option {
+            padding: 10px 15px;
+            cursor: pointer;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-primary);
+            font-size: 0.85rem;
+        }
+        
+        .msg-option:hover {
+            background: var(--whatsapp-dark-3);
+        }
+        
+        .msg-option.edit { color: var(--warning); }
+        .msg-option.delete-for-me { color: var(--text-secondary); }
+        .msg-option.delete-for-all { color: var(--danger); }
+
+        .msg img, .msg video { 
+            max-width: 100%; 
+            border-radius: 8px; 
+            margin-top: 5px; 
+            display: block; 
+            cursor: pointer; 
+            max-height: 300px;
+            object-fit: contain;
+        }
+        
+        .file-attachment {
+            display: flex; 
+            align-items: center; 
+            gap: 10px; 
+            background: rgba(255,255,255,0.05);
+            padding: 10px; 
+            border-radius: 8px; 
+            text-decoration: none; 
+            color: inherit;
+            border: 1px dashed var(--border-color); 
+            transition: 0.2s;
+            margin-top: 5px;
+        }
+        
+        .file-attachment:hover { 
+            background: rgba(255,255,255,0.1); 
+            border-color: var(--whatsapp-blue);
+        }
+
+        .msg-status-tag { 
+            font-size: 0.7rem; 
+            color: rgba(255,255,255,0.6); 
+            font-style: italic; 
+            margin-right: 5px; 
+        }
+        
+        .read-check { 
+            color: var(--whatsapp-blue); 
+            font-size: 0.75rem; 
+            margin-right: 3px; 
+        }
+
+        .chat-input-wrap {
+            padding: 15px 20px; 
+            background: var(--whatsapp-dark-3); 
+            border-top: 1px solid var(--border-color);
+            display: flex; 
+            gap: 12px; 
+            align-items: center; 
+            position: relative;
+        }
+        
+        #adminInput { 
+            flex: 1; 
+            padding: 12px 18px; 
+            border: none; 
+            border-radius: 25px; 
+            outline: none; 
+            background: var(--whatsapp-dark-4);
+            color: var(--text-primary);
+            font-size: 0.95rem;
+            font-family: inherit;
+        }
+        
+        #adminInput::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .emoji-btn, .attach-btn, .external-upload-btn {
+            background: none; 
+            border: none; 
+            font-size: 1.4rem; 
+            color: var(--text-secondary); 
+            cursor: pointer; 
+            transition: all 0.2s;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+        
+        .emoji-btn:hover, .attach-btn:hover, .external-upload-btn:hover { 
+            color: var(--whatsapp-blue); 
+            background: var(--whatsapp-dark-4);
+            transform: scale(1.05);
+        }
+        
+        #fileInput { display: none; }
+
+        #emojiPickerContainer {
+            position: absolute; 
+            bottom: 85px; 
+            left: 20px; 
+            z-index: 2000; 
+            display: none;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.4); 
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .external-upload-panel {
+            position: absolute;
+            bottom: 85px;
+            left: 20px;
+            background: var(--whatsapp-dark-4);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+            z-index: 2000;
+            display: none;
+            width: 300px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .external-upload-btn {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            margin-bottom: 10px;
+            background: var(--whatsapp-dark-3);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            color: var(--text-primary);
+            width: 100%;
+            justify-content: flex-start;
+            height: auto;
+            border-radius: 8px;
+        }
+        
+        .external-upload-btn:hover {
+            background: var(--whatsapp-blue);
+            color: white;
+            border-color: var(--whatsapp-blue);
+        }
+        
+        .external-link-input {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .external-link-input input {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            background: var(--whatsapp-dark-3);
+            color: var(--text-primary);
+            outline: none;
+        }
+        
+        .external-link-input input::placeholder {
+            color: var(--text-secondary);
+        }
+        
+        .external-link-input button {
+            background: var(--whatsapp-green-light); 
+            color: white; 
+            border: none; 
+            padding: 0 20px; 
+            border-radius: 8px; 
+            cursor: pointer;
+            font-size: 1rem;
+            transition: 0.3s;
+        }
+        
+        .external-link-input button:hover {
+            background: var(--whatsapp-green);
+        }
+
+        .empty-state {
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center;
+            height: 100%; 
+            color: var(--text-secondary); 
+            background: var(--whatsapp-dark);
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .empty-state i {
+            font-size: 4rem;
+            opacity: 0.2;
+            margin-bottom: 20px;
+        }
+        
+        .hidden-notice {
+            display: flex; 
+            height: 100%; 
+            align-items: center; 
+            justify-content: center;
+            color: var(--text-secondary); 
+            font-style: italic; 
+            font-size: 1rem; 
+            text-align: center;
+            padding: 20px;
+            background: var(--whatsapp-dark-2);
+            border-radius: 10px;
+            margin: 20px;
+        }
+
+        .typing-indicator { 
+            color: var(--whatsapp-blue); 
+            font-weight: 500; 
+            font-style: italic; 
+            animation: blink 1.5s infinite; 
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        @keyframes blink { 
+            0% { opacity: 1; } 
+            50% { opacity: 0.5; } 
+            100% { opacity: 1; } 
+        }
+        
+        .typing-dots {
+            display: inline-flex;
+            gap: 2px;
+        }
+        
+        .typing-dots span {
+            width: 4px;
+            height: 4px;
+            background: var(--whatsapp-blue);
+            border-radius: 50%;
+            animation: typingBounce 1.4s infinite;
+        }
+        
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+        
+        @keyframes typingBounce {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-4px); }
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 20px;
+            background: var(--whatsapp-green-light);
+            color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            z-index: 10000;
+            display: none;
+            animation: slideIn 0.3s ease;
+            max-width: 350px;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .edit-mode {
+            background: rgba(245, 158, 11, 0.1) !important;
+            border: 1px solid var(--warning) !important;
+        }
+        
+        .edit-input {
+            display: flex;
+            gap: 8px;
+            margin-top: 5px;
+            flex-direction: column;
+        }
+        
+        .edit-input textarea {
+            flex: 1;
+            padding: 10px 12px;
+            border: 2px solid var(--warning);
+            border-radius: 8px;
+            font-size: 0.9rem;
+            outline: none;
+            background: var(--whatsapp-dark-3);
+            color: var(--text-primary);
+            resize: vertical;
+            min-height: 60px;
+            font-family: inherit;
+        }
+        
+        .edit-buttons {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+        }
+        
+        .edit-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .edit-save {
+            background: var(--success);
+            color: white;
+        }
+        
+        .edit-save:hover {
+            background: #008069;
+        }
+        
+        .edit-cancel {
+            background: var(--whatsapp-dark-4);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+        
+        .edit-cancel:hover {
+            background: var(--whatsapp-dark-3);
+        }
+        
+        /* Quick Replies Management Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 10000;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(3px);
+        }
+        
+        .modal-content {
+            background: var(--whatsapp-dark-3);
+            border-radius: 12px;
+            padding: 25px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 80vh;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+        }
+        
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        
+        .modal-title {
+            color: var(--text-primary);
+            margin: 0;
+            font-size: 1.1rem;
+        }
+        
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1.2rem;
+            cursor: pointer;
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.3s;
+        }
+        
+        .modal-close:hover {
+            background: var(--whatsapp-dark-4);
+            color: var(--text-primary);
+        }
+        
+        .add-quick-reply-form {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .add-quick-reply-form input {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--whatsapp-dark-4);
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            outline: none;
+        }
+        
+        .add-quick-reply-form button {
+            background: var(--whatsapp-green-light);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+        
+        .add-quick-reply-form button:hover {
+            background: var(--whatsapp-green);
+        }
+        
+        .quick-replies-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .quick-reply-item {
+            background: var(--whatsapp-dark-4);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .quick-reply-text {
+            flex: 1;
+            color: var(--text-primary);
+            font-size: 0.9rem;
+            padding-right: 10px;
+        }
+        
+        .quick-reply-item-actions {
+            display: flex;
+            gap: 5px;
+        }
+        
+        .quick-reply-item-btn {
+            background: var(--whatsapp-dark-3);
+            border: none;
+            color: var(--text-secondary);
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.3s;
+        }
+        
+        .quick-reply-item-btn:hover {
+            background: var(--whatsapp-blue);
+            color: white;
+        }
+        
+        .quick-reply-item-btn.delete:hover {
+            background: var(--danger);
+        }
+        
+        /* Escalated chats tab styling */
+        .escalation-tag {
+            background: var(--danger);
+            color: white;
+            font-size: 0.7rem;
+            padding: 2px 8px;
+            border-radius: 12px;
+            margin-right: 5px;
+            font-weight: 500;
+        }
+        
+        /* Admin typing indicator */
+        .admin-typing {
+            background: var(--whatsapp-dark-3);
+            padding: 8px 15px;
+            border-radius: 15px;
+            margin: 5px 0;
+            align-self: flex-start;
+            max-width: 200px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body onclick="closeAllMenus(); closeEmojiPicker(); closeExternalUploadPanel();">
+
+    <div id="notification" class="notification"></div>
+    <div id="modalOverlay" class="modal-overlay" onclick="closeModal()">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <div class="modal-header">
+                <h3 class="modal-title">إدارة الردود السريعة</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="add-quick-reply-form">
+                <input type="text" id="newQuickReplyInput" placeholder="اكتب رد سريع جديد...">
+                <button onclick="addQuickReply()">إضافة</button>
+            </div>
+            <div class="quick-replies-list" id="quickRepliesList">
+                <!-- Quick replies will be loaded here -->
+            </div>
+        </div>
+    </div>
+    <audio id="notifSound" src="https://assets.mixkit.co/active_storage/sfx/2358/2358-preview.mp3" preload="auto"></audio>
+
+    <div class="users-sidebar">
+        <div class="sidebar-header">
+            <h4 style="margin:0; font-weight:600; color:var(--text-primary);">
+                <i class="fas fa-headset" style="margin-left:8px; color:var(--whatsapp-blue);"></i> 
+                إدارة الدردشات
+            </h4>
+            <button class="sidebar-refresh-btn" onclick="refreshSidebar(this)" title="تحديث القائمة">
+                <i class="fas fa-sync-alt"></i>
+            </button>
+        </div>
+
+        <div class="sidebar-search-wrap">
+            <div class="search-input-inner">
+                <i class="fas fa-search"></i>
+                <input type="text" id="sidebarSearchInput" placeholder="ابحث عن محادثة..." oninput="loadChats()">
+            </div>
+        </div>
+
+        <div class="sidebar-tabs">
+            <div class="tab active" id="tabActive" onclick="switchTab('active')">
+                <span>💬 النشطة</span>
+                <span class="tab-badge" id="activeCount">0</span>
+            </div>
+            <div class="tab" id="tabEscalated" onclick="switchTab('escalated')">
+                <span>⚠️ المصعدة</span>
+                <span class="tab-badge" id="escalatedCount">0</span>
+            </div>
+            <div class="tab" id="tabArchived" onclick="switchTab('archived')">
+                <span>📁 الأرشيف</span>
+                <span class="tab-badge" id="archivedCount">0</span>
+            </div>
+        </div>
+        <div class="user-list" id="userList"></div>
+    </div>
+
+    <div class="chat-area">
+        <div id="chatContent" style="display: none; flex-direction: column; height: 100%;">
+            <div class="chat-header">
+                <div class="user-header-info">
+                    <div class="user-avatar" id="userAvatar">
+                        <!-- Avatar will be generated from first letter -->
+                    </div>
+                    <div class="header-text-info">
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <strong id="currentUserName">--</strong>
+                            <span id="currentUserDisplayId" style="font-size:0.75rem;"></span>
+                        </div>
+                        <div id="statusIndicator">
+                            <span class="status-dot" id="statusDot"></span>
+                            <span id="statusText">جاري التحميل...</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chat-search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="chatSearchInput" placeholder="بحث في المحادثة..." oninput="handleChatSearch()">
+                </div>
+
+                <div class="header-btns">
+                    <button class="btn btn-refresh" onclick="refreshChat()" title="تحديث المحادثة">
+                        <i class="fas fa-sync-alt"></i>
+                        <span>تحديث</span>
+                    </button>
+                    <button class="btn btn-quick-replies" onclick="toggleQuickReplies()" title="الردود السريعة">
+                        <i class="fas fa-reply"></i>
+                        <span>الردود السريعة</span>
+                    </button>
+                    <button class="btn btn-end" onclick="endChatOfficial()">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>إنهاء</span>
+                    </button>
+                    <button class="btn btn-delete-mine" onclick="deleteAllMyMessages()">
+                        <i class="fas fa-trash"></i>
+                        <span>حذف رسائلي</span>
+                    </button>
+                    <button class="btn btn-delete-all" onclick="deleteFullConversation()">
+                        <i class="fas fa-trash-alt"></i>
+                        <span>حذف نهائي</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="quick-replies-panel" id="quickRepliesPanel">
+                <div class="quick-replies-header">
+                    <h4>💬 الردود السريعة</h4>
+                    <button class="manage-quick-replies-btn" onclick="openManageQuickReplies()">
+                        <i class="fas fa-cog"></i>
+                        <span>إدارة</span>
+                    </button>
+                </div>
+                <div id="quickRepliesContent">
+                    <!-- Quick replies will be loaded here -->
+                </div>
+            </div>
+
+            <div class="chat-messages" id="chatMessages"></div>
+
+            <div class="chat-input-wrap">
+                <div id="emojiPickerContainer" onclick="event.stopPropagation()"></div>
+                
+                <div class="external-upload-panel" id="externalUploadPanel">
+                    <h4 style="margin-bottom: 15px; text-align: center; color:var(--text-primary);">📁 رفع ملفات خارجية</h4>
+                    <button class="external-upload-btn" onclick="window.open('https://ufile.io/', '_blank')">
+                        <i class="fas fa-cloud-upload-alt" style="color: #4CAF50;"></i>
+                        <span>رفع على UFile.io</span>
+                        <i class="fas fa-external-link-alt"></i>
+                    </button>
+                    <button class="external-upload-btn" onclick="window.open('https://gofile.io/', '_blank')">
+                        <i class="fas fa-file-upload" style="color: #2196F3;"></i>
+                        <span>رفع على GoFile.io</span>
+                        <i class="fas fa-external-link-alt"></i>
+                    </button>
+                    <div class="external-link-input">
+                        <input type="text" id="externalLinkInput" placeholder="ضع رابط الملف الخارجي هنا...">
+                        <button onclick="sendExternalLink()">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <button class="emoji-btn" onclick="toggleEmojiPicker(event)">
+                    <i class="far fa-smile"></i>
+                </button>
+
+                <button class="attach-btn" onclick="document.getElementById('fileInput').click()" title="إرفاق ملف">
+                    <i class="fas fa-paperclip"></i>
+                </button>
+                
+                <button class="external-upload-btn" onclick="toggleExternalUploadPanel(event)" title="رفع ملف خارجي">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                </button>
+                
+                <input type="file" id="fileInput" onchange="handleFileUpload(this)" accept="image/*,video/*,.pdf,.doc,.docx,.txt">
+
+                <input type="text" id="adminInput" placeholder="اكتب رسالة..." onkeypress="handleInputKeyPress(event)">
+                
+                <button onclick="sendReply()" style="background:var(--whatsapp-green-light); color:white; border:none; border-radius:50%; width:44px; height:44px; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:1.1rem; transition:0.3s;">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+
+        <div class="empty-state" id="emptyState">
+            <i class="fas fa-comments"></i>
+            <p style="font-size:1.1rem; margin:10px 0 5px 0; color:var(--text-primary);">اختر محادثة لبدء المحادثة</p>
+            <p style="font-size:0.9rem; color:var(--text-secondary);">حدد محادثة من القائمة الجانبية لعرض الرسائل</p>
+        </div>
+    </div>
+
+<script>
+    // Firebase Configuration
+    const firebaseConfig = {
+        apiKey: "AIzaSyAVSzkDLqi1G-hpfEPqvBMmuyYRfEuaTKk",
+        authDomain: "vipclub-1d04a.firebaseapp.com",
+        databaseURL: "https://vipclub-1d04a-default-rtdb.firebaseio.com",
+        projectId: "vipclub-1d04a",
+        storageBucket: "vipclub-1d04a.firebasestorage.app",
+        messagingSenderId: "120667552740",
+        appId: "1:120667552740:web:02085765fd43eb0080e5f1"
+    };
+
+    // Initialize Firebase
+    let database;
+    if (!firebase.apps.length) {
+        firebase.initializeApp(firebaseConfig);
+    }
+    database = firebase.database();
+
+    // Global Variables
+    let activeUserId = null;
+    let currentTab = 'active';
+    let isDisplayHidden = false;
+    let editingMsgId = null;
+    let messagesListener = null;
+    let chatsListener = null;
+    let userStatusListener = null;
+    let messagesMap = new Map();
+    let adminTyping = false;
+    let adminTypingTimeout = null;
+    let quickReplies = [
+        "مرحباً بك في دعم VipClub! كيف يمكنني مساعدتك؟",
+        "تم استلام طلبك وسيتم الرد عليك في أقرب وقت.",
+        "هل يمكنك توضيح مشكلتك بشكل أكثر تفصيلاً؟",
+        "تم حل مشكلتك، هل هناك شيء آخر تحتاج مساعدة فيه؟",
+        "يرجى الانتظار بينما أتحقق من طلبك.",
+        "شكراً لتواصلك معنا، نتمنى لك يوماً سعيداً!",
+        "هل تحتاج مساعدة في شيء محدد؟",
+        "تم تصعيد طلبك للإدارة العليا.",
+        "هل يمكنك إرسال صورة أو فيديو يوضح المشكلة؟",
+        "سأكون معك خلال لحظات، من فضلك انتظر."
+    ];
+
+    // Initialize Emoji Picker
+    const pickerOptions = { 
+        onEmojiSelect: (emoji) => {
+            const input = document.getElementById('adminInput');
+            input.value += emoji.native;
+            input.focus();
+            setAdminTyping(true);
+        },
+        locale: 'ar',
+        theme: 'dark',
+        set: 'apple',
+        previewPosition: 'none',
+        skinTonePosition: 'none'
+    };
+    
+    let picker;
+    try {
+        picker = new EmojiMart.Picker(pickerOptions);
+        document.getElementById('emojiPickerContainer').appendChild(picker);
+    } catch (e) {
+        console.log('Emoji picker failed to load:', e);
+    }
+
+    // Load quick replies from Firebase
+    async function loadQuickReplies() {
+        try {
+            const snapshot = await database.ref('quickReplies').once('value');
+            if (snapshot.exists()) {
+                quickReplies = snapshot.val();
+            }
+            renderQuickReplies();
+        } catch (error) {
+            console.error('Error loading quick replies:', error);
+            renderQuickReplies();
+        }
+    }
+
+    // Save quick replies to Firebase
+    async function saveQuickReplies() {
+        try {
+            await database.ref('quickReplies').set(quickReplies);
+            showNotification('✅ تم حفظ الردود السريعة', 'success');
+        } catch (error) {
+            console.error('Error saving quick replies:', error);
+            showNotification('❌ خطأ في حفظ الردود', 'error');
+        }
+    }
+
+    // Render quick replies
+    function renderQuickReplies() {
+        const container = document.getElementById('quickRepliesContent');
+        const panelContent = document.getElementById('quickRepliesContent');
+        
+        if (!container && !panelContent) return;
+        
+        const target = panelContent || container;
+        target.innerHTML = '';
+        
+        quickReplies.forEach((reply, index) => {
+            const btn = document.createElement('button');
+            btn.className = 'quick-reply-btn';
+            btn.innerHTML = `
+                ${reply}
+                <div class="quick-reply-actions">
+                    <button class="quick-reply-action-btn" onclick="editQuickReply(${index}, event)">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="quick-reply-action-btn" onclick="deleteQuickReply(${index}, event)">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            `;
+            btn.onclick = () => useQuickReply(reply);
+            target.appendChild(btn);
+        });
+    }
+
+    // Open manage quick replies modal
+    function openManageQuickReplies() {
+        const modal = document.getElementById('modalOverlay');
+        const list = document.getElementById('quickRepliesList');
+        
+        list.innerHTML = '';
+        quickReplies.forEach((reply, index) => {
+            const item = document.createElement('div');
+            item.className = 'quick-reply-item';
+            item.innerHTML = `
+                <div class="quick-reply-text">${reply}</div>
+                <div class="quick-reply-item-actions">
+                    <button class="quick-reply-item-btn" onclick="editQuickReplyInModal(${index})">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="quick-reply-item-btn delete" onclick="deleteQuickReplyFromModal(${index})">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            `;
+            list.appendChild(item);
+        });
+        
+        modal.style.display = 'flex';
+        document.getElementById('quickRepliesPanel').style.display = 'none';
+    }
+
+    // Close modal
+    function closeModal() {
+        document.getElementById('modalOverlay').style.display = 'none';
+        document.getElementById('newQuickReplyInput').value = '';
+    }
+
+    // Add quick reply
+    async function addQuickReply() {
+        const input = document.getElementById('newQuickReplyInput');
+        const text = input.value.trim();
+        
+        if (!text) {
+            showNotification('⚠️ يرجى إدخال نص للرد', 'warning');
+            return;
+        }
+        
+        quickReplies.push(text);
+        await saveQuickReplies();
+        renderQuickReplies();
+        input.value = '';
+        showNotification('✅ تم إضافة الرد السريع', 'success');
+    }
+
+    // Edit quick reply
+    function editQuickReply(index, event) {
+        event.stopPropagation();
+        const newText = prompt('تعديل الرد السريع:', quickReplies[index]);
+        if (newText !== null && newText.trim() !== '') {
+            quickReplies[index] = newText.trim();
+            saveQuickReplies();
+            renderQuickReplies();
+            showNotification('✅ تم تعديل الرد السريع', 'success');
+        }
+    }
+
+    function editQuickReplyInModal(index) {
+        const newText = prompt('تعديل الرد السريع:', quickReplies[index]);
+        if (newText !== null && newText.trim() !== '') {
+            quickReplies[index] = newText.trim();
+            saveQuickReplies();
+            openManageQuickReplies(); // Refresh the modal
+            showNotification('✅ تم تعديل الرد السريع', 'success');
+        }
+    }
+
+    // Delete quick reply
+    function deleteQuickReply(index, event) {
+        event.stopPropagation();
+        if (confirm('هل تريد حذف هذا الرد السريع؟')) {
+            quickReplies.splice(index, 1);
+            saveQuickReplies();
+            renderQuickReplies();
+            showNotification('✅ تم حذف الرد السريع', 'success');
+        }
+    }
+
+    function deleteQuickReplyFromModal(index) {
+        if (confirm('هل تريد حذف هذا الرد السريع؟')) {
+            quickReplies.splice(index, 1);
+            saveQuickReplies();
+            openManageQuickReplies(); // Refresh the modal
+            showNotification('✅ تم حذف الرد السريع', 'success');
+        }
+    }
+
+    // UI Functions
+    function toggleEmojiPicker(e) {
+        e.stopPropagation();
+        const container = document.getElementById('emojiPickerContainer');
+        const panel = document.getElementById('quickRepliesPanel');
+        const uploadPanel = document.getElementById('externalUploadPanel');
+        
+        container.style.display = container.style.display === 'block' ? 'none' : 'block';
+        panel.style.display = 'none';
+        uploadPanel.style.display = 'none';
+    }
+
+    function closeEmojiPicker() {
+        document.getElementById('emojiPickerContainer').style.display = 'none';
+    }
+
+    function toggleExternalUploadPanel(e) {
+        e.stopPropagation();
+        const container = document.getElementById('externalUploadPanel');
+        const panel = document.getElementById('quickRepliesPanel');
+        const emojiPanel = document.getElementById('emojiPickerContainer');
+        
+        container.style.display = container.style.display === 'block' ? 'none' : 'block';
+        panel.style.display = 'none';
+        emojiPanel.style.display = 'none';
+    }
+
+    function closeExternalUploadPanel() {
+        document.getElementById('externalUploadPanel').style.display = 'none';
+    }
+
+    function toggleQuickReplies() {
+        const panel = document.getElementById('quickRepliesPanel');
+        const emojiPanel = document.getElementById('emojiPickerContainer');
+        const uploadPanel = document.getElementById('externalUploadPanel');
+        
+        panel.style.display = panel.style.display === 'block' ? 'none' : 'block';
+        emojiPanel.style.display = 'none';
+        uploadPanel.style.display = 'none';
+    }
+
+    function useQuickReply(text) {
+        document.getElementById('adminInput').value = text;
+        document.getElementById('adminInput').focus();
+        document.getElementById('quickRepliesPanel').style.display = 'none';
+        setAdminTyping(true);
+    }
+
+    function closeAllMenus() {
+        const menus = document.querySelectorAll('.msg-options-menu');
+        menus.forEach(menu => menu.remove());
+    }
+
+    // Set admin typing status
+    function setAdminTyping(isTyping) {
+        if (!activeUserId) return;
+        
+        adminTyping = isTyping;
+        
+        if (adminTypingTimeout) {
+            clearTimeout(adminTypingTimeout);
+        }
+        
+        if (isTyping) {
+            // Send typing status to user
+            database.ref('chats').child(activeUserId).update({
+                adminTyping: true,
+                adminTypingTime: new Date().toISOString()
+            });
+            
+            adminTypingTimeout = setTimeout(() => {
+                setAdminTyping(false);
+            }, 3000);
+        } else {
+            database.ref('chats').child(activeUserId).update({
+                adminTyping: false
+            });
+        }
+    }
+
+    // File Upload Functions
+    async function handleFileUpload(input) {
+        if (!input || !activeUserId) return;
+        const file = input.files[0];
+        if (!file) return;
+        
+        if (file.size > 2 * 1024 * 1024) {
+            showNotification('⚠️ حجم الملف كبير جداً. يرجى اختيار ملف أقل من 2 ميجابايت.', 'warning');
+            return;
+        }
+        
+        const reader = new FileReader();
+        let fileType = 'file';
+        if (file.type.startsWith('image/')) fileType = 'image';
+        else if (file.type.startsWith('video/')) fileType = 'video';
+        
+        reader.onload = async function(e) {
+            const fileData = e.target.result;
+            await sendMessage('admin', fileData, fileType, file.name);
+            input.value = ''; 
+        };
+        reader.readAsDataURL(file);
+    }
+
+    async function sendExternalLink() {
+        const linkInput = document.getElementById('externalLinkInput');
+        const link = linkInput.value.trim();
+        
+        if (!link) {
+            showNotification('⚠️ يرجى إدخال رابط صحيح', 'warning');
+            return;
+        }
+        
+        if (!link.startsWith('http')) {
+            showNotification('⚠️ يرجى إدخال رابط صحيح يبدأ بـ http أو https', 'warning');
+            return;
+        }
+        
+        await sendMessage('admin', link, 'text');
+        linkInput.value = '';
+        document.getElementById('externalUploadPanel').style.display = 'none';
+    }
+
+    // Chat Management Functions
+    async function sendMessage(sender = 'admin', text, type = 'text', fileName = null) {
+        if (!activeUserId || !text) return;
+
+        const msgObj = { 
+            id: Date.now(), 
+            sender: sender, 
+            text: text, 
+            type: type, 
+            fileName: fileName, 
+            time: new Date().toISOString(),
+            isEdited: false,
+            isDeleted: false,
+            isRead: false,
+            hiddenForAdmin: false
+        };
+
+        try {
+            // Save message to Firebase
+            const msgRef = database.ref('chats').child(activeUserId).child('messages').push();
+            const messageKey = msgRef.key;
+            await msgRef.set({
+                ...msgObj,
+                firebaseKey: messageKey
+            });
+            
+            // Update chat metadata
+            await database.ref('chats').child(activeUserId).update({
+                lastActivity: new Date().toISOString(),
+                unreadCount: 0,
+                adminTyping: false
+            });
+
+            // Play sound
+            playNotificationSound();
+            
+            // Clear input if sending as admin
+            if (sender === 'admin') {
+                document.getElementById('adminInput').value = '';
+                setAdminTyping(false);
+            }
+            
+        } catch (error) {
+            showNotification('❌ خطأ في إرسال الرسالة', 'error');
+        }
+    }
+
+    // Load chats function - FIXED VERSION
+    async function loadChats() {
+        try {
+            console.log('جاري تحميل المحادثات...');
+            
+            // Remove existing listener if exists
+            if (chatsListener) {
+                database.ref('chats').off('value', chatsListener);
+                chatsListener = null;
+            }
+            
+            // Add new listener with error handling
+            chatsListener = database.ref('chats').on('value', 
+                (snapshot) => {
+                    try {
+                        const chats = snapshot.val() || {};
+                        console.log(`تم تحميل ${Object.keys(chats).length} محادثة`);
+                        renderUserList(chats);
+                    } catch (renderError) {
+                        console.error('خطأ في عرض المحادثات:', renderError);
+                        showNotification('❌ خطأ في عرض قائمة المحادثات', 'error');
+                    }
+                }, 
+                (error) => {
+                    console.error('خطأ في الاستماع للمحادثات:', error);
+                    showNotification('❌ خطأ في الاتصال بقاعدة البيانات', 'error');
+                }
+            );
+            
+        } catch (error) {
+            console.error('خطأ فادح في تحميل المحادثات:', error);
+            showNotification('❌ فشل تحميل المحادثات. يرجى تحديث الصفحة', 'error');
+        }
+    }
+
+    // Render user list function - FIXED VERSION
+    function renderUserList(chats) {
+        const userListDiv = document.getElementById('userList');
+        const searchKeyword = document.getElementById('sidebarSearchInput').value.toLowerCase().trim();
+        
+        if (!userListDiv) {
+            console.error('عنصر userList غير موجود في الصفحة');
+            return;
+        }
+        
+        // Clear loading message if exists
+        userListDiv.innerHTML = '';
+        
+        let userIds = Object.keys(chats);
+        
+        console.log(`جاري عرض ${userIds.length} محادثة`);
+
+        // Count chats for each tab
+        let activeCount = 0;
+        let escalatedCount = 0;
+        let archivedCount = 0;
+
+        // Filter and sort chats
+        let filteredIds = userIds.filter(id => {
+            const chat = chats[id];
+            if (!chat) return false;
+            
+            // Count for badges
+            if (chat.isArchived) {
+                archivedCount++;
+            } else if (chat.isEscalated && !chat.isHidden) {
+                escalatedCount++;
+            } else if (!chat.isHidden) {
+                activeCount++;
+            }
+
+            // Filter by current tab
+            if (currentTab === 'archived') {
+                if (!chat.isArchived) return false;
+            } else if (currentTab === 'escalated') {
+                if (!chat.isEscalated || chat.isArchived || chat.isHidden) return false;
+            } else {
+                if (chat.isArchived || chat.isHidden || chat.isEscalated) return false;
+            }
+
+            if (searchKeyword === "") return true;
+            
+            const nameMatch = (chat.username || '').toLowerCase().includes(searchKeyword);
+            const idMatch = id.toLowerCase().includes(searchKeyword);
+            
+            // Check messages content
+            let contentMatch = false;
+            if (chat.messages) {
+                const messages = Object.values(chat.messages);
+                contentMatch = messages.some(m => 
+                    m && m.text && typeof m.text === 'string' && m.text.toLowerCase().includes(searchKeyword)
+                );
+            }
+            
+            return nameMatch || idMatch || contentMatch;
+        });
+
+        // Update tab badges
+        document.getElementById('activeCount').textContent = activeCount;
+        document.getElementById('escalatedCount').textContent = escalatedCount;
+        document.getElementById('archivedCount').textContent = archivedCount;
+
+        // Sort by last activity
+        filteredIds.sort((a, b) => {
+            const tA = new Date(chats[a]?.lastActivity || 0);
+            const tB = new Date(chats[b]?.lastActivity || 0);
+            return tB - tA;
+        });
+
+        // If no chats found
+        if (filteredIds.length === 0) {
+            const message = currentTab === 'archived' ? 'لا توجد محادثات في الأرشيف' :
+                           currentTab === 'escalated' ? 'لا توجد محادثات مصعدة' :
+                           searchKeyword ? 'لا توجد نتائج بحث' : 'لا توجد محادثات نشطة';
+            
+            userListDiv.innerHTML = `
+                <div style="text-align: center; padding: 40px; color: var(--text-secondary);">
+                    <i class="fas fa-comments fa-3x" style="opacity: 0.2;"></i>
+                    <p style="margin-top: 15px;">${message}</p>
+                </div>
+            `;
+            return;
+        }
+
+        // Render user items
+        filteredIds.forEach(userId => {
+            try {
+                const chatData = chats[userId];
+                if (!chatData) return;
+                
+                const messages = chatData.messages ? Object.values(chatData.messages) : [];
+                const lastMsg = messages[messages.length - 1];
+                const unreadCount = chatData.unreadCount || 0;
+                const isTyping = chatData.isTyping || false;
+                const isOnline = chatData.isOnline || false;
+                const lastSeen = chatData.lastSeen || null;
+
+                let lastMsgPrefix = "";
+                if (lastMsg) {
+                    lastMsgPrefix = lastMsg.sender === 'admin' ? "أنت: " : `${chatData.username || 'مستخدم'}: `;
+                }
+
+                const userItem = document.createElement('div');
+                userItem.className = `user-item ${chatData.isEscalated ? 'escalated' : ''} ${chatData.isArchived ? 'archived' : ''} ${activeUserId === userId ? 'active' : ''}`;
+                userItem.onclick = () => openChat(userId);
+
+                // Get user name from users collection or chat data
+                const displayName = chatData.username || 'مستخدم';
+                
+                // Get user status
+                let statusText = 'غير متصل';
+                let statusClass = 'status-offline';
+                
+                if (isOnline) {
+                    statusText = 'متصل الآن';
+                    statusClass = 'status-online';
+                } else if (lastSeen) {
+                    const lastSeenTime = new Date(lastSeen);
+                    const now = new Date();
+                    const diffMinutes = Math.floor((now - lastSeenTime) / (1000 * 60));
+                    
+                    if (diffMinutes < 5) {
+                        statusText = 'نشط الآن';
+                        statusClass = 'status-online';
+                    } else {
+                        statusText = `آخر ظهور منذ ${diffMinutes} دقيقة`;
+                        statusClass = 'status-offline';
+                    }
+                }
+
+                // عرض المعرف الكامل بدون "user_" في البداية
+                const cleanUserId = userId.replace('user_', '');
+                
+                userItem.innerHTML = `
+                    <div class="item-actions">
+                        <i class="fas ${chatData.isArchived ? 'fa-inbox' : 'fa-archive'} action-icon" 
+                           title="${chatData.isArchived ? 'إخراج من الأرشيف' : 'أرشفة'}" 
+                           onclick="toggleArchive('${userId}', event)"></i>
+                        <i class="fas ${isDisplayHidden ? 'fa-eye' : 'fa-eye-slash'} action-icon" 
+                           title="${isDisplayHidden ? 'إظهار' : 'إخفاء النص'}" 
+                           onclick="hideDisplay('${userId}', event)"></i>
+                    </div>
+                    <div class="user-info-row">
+                        <div class="user-name-container">
+                            <span class="user-nickname">${displayName}</span>
+                            ${chatData.isEscalated ? '<span class="escalation-tag">مصعد</span>' : ''}
+                            <span class="user-id-tag">
+                                ${cleanUserId}
+                                <i class="fas fa-copy copy-id-btn" title="نسخ المعرف" onclick="copyToClipboard('${cleanUserId}', event)"></i>
+                            </span>
+                        </div>
+                        <div style="display:flex; flex-direction:column; align-items:flex-end; gap:4px;">
+                            <small style="font-size:0.7rem; color:var(--text-secondary);">
+                                ${lastMsg ? formatTime(lastMsg.time) : ''}
+                            </small>
+                            ${unreadCount > 0 ? `<span style="background:var(--danger); color:white; font-size:0.7rem; min-width:18px; height:18px; border-radius:10px; display:flex; align-items:center; justify-content:center; padding:0 5px; font-weight:bold;">${unreadCount}</span>` : ''}
+                        </div>
+                    </div>
+                    <div style="font-size:0.8rem; color:var(--text-secondary); margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                        ${isTyping ? 
+                            '<span class="typing-indicator">يكتب الآن...</span>' : 
+                            `<span style="font-weight: 500; color: var(--text-muted);">${lastMsgPrefix}</span>
+                             ${lastMsg ? (lastMsg.isDeleted ? '🚫 تم حذف هذه الرسالة' : 
+                                        (lastMsg.type === 'text' || !lastMsg.type ? 
+                                         (lastMsg.text || '').substring(0, 35) + ((lastMsg.text || '').length > 35 ? '...' : '') : 
+                                         '📎 وسائط')) : 'محادثة فارغة'}`
+                        }
+                    </div>
+                    <div class="user-status">
+                        <span class="status-indicator ${statusClass}"></span>
+                        <span>${statusText}</span>
+                    </div>
+                `;
+                userListDiv.appendChild(userItem);
+            } catch (error) {
+                console.error(`خطأ في عرض محادثة ${userId}:`, error);
+            }
+        });
+
+        // Update current chat status if active
+        if (activeUserId && chats[activeUserId]) {
+            updateCurrentUserStatus(chats[activeUserId]);
+            if (!isDisplayHidden) {
+                loadMessages(activeUserId);
+            }
+        }
+    }
+
+    // Refresh sidebar function - FIXED VERSION
+    function refreshSidebar(btn) {
+        const icon = btn.querySelector('i');
+        icon.classList.add('rotate-anim');
+        
+        // Force reload chats
+        if (chatsListener) {
+            database.ref('chats').off('value', chatsListener);
+            chatsListener = null;
+        }
+        
+        loadChats();
+        
+        setTimeout(() => { 
+            icon.classList.remove('rotate-anim'); 
+        }, 600);
+    }
+
+    function updateCurrentUserStatus(chatData) {
+        if (!chatData) return;
+        
+        const statusIndicator = document.getElementById('statusIndicator');
+        const statusDot = document.getElementById('statusDot');
+        const statusText = document.getElementById('statusText');
+        
+        if (!statusIndicator || !statusDot || !statusText) return;
+        
+        const isOnline = chatData.isOnline || false;
+        const lastSeen = chatData.lastSeen || null;
+        const isTyping = chatData.isTyping || false;
+        
+        if (isTyping) {
+            statusText.innerHTML = '<span class="typing-indicator">يكتب الآن<span class="typing-dots"><span></span><span></span><span></span></span></span>';
+            statusDot.className = 'status-dot status-online';
+            statusDot.style.backgroundColor = 'var(--whatsapp-blue)';
+        } else if (isOnline) {
+            statusText.textContent = 'متصل الآن';
+            statusDot.className = 'status-dot status-online';
+            statusDot.style.backgroundColor = 'var(--online)';
+        } else if (lastSeen) {
+            const lastSeenTime = new Date(lastSeen);
+            const now = new Date();
+            const diffMinutes = Math.floor((now - lastSeenTime) / (1000 * 60));
+            
+            if (diffMinutes < 5) {
+                statusText.textContent = 'نشط الآن';
+                statusDot.className = 'status-dot status-online';
+                statusDot.style.backgroundColor = 'var(--online)';
+            } else {
+                statusText.textContent = `آخر ظهور منذ ${diffMinutes} دقيقة`;
+                statusDot.className = 'status-dot status-offline';
+                statusDot.style.backgroundColor = 'var(--offline)';
+            }
+        } else {
+            statusText.textContent = 'غير متصل';
+            statusDot.className = 'status-dot status-offline';
+            statusDot.style.backgroundColor = 'var(--offline)';
+        }
+    }
+
+    async function openChat(userId) {
+        if (messagesListener) {
+            messagesListener();
+        }
+        
+        if (userStatusListener) {
+            userStatusListener();
+        }
+
+        activeUserId = userId;
+        editingMsgId = null;
+        
+        closeEmojiPicker();
+        closeExternalUploadPanel();
+        closeAllMenus();
+        document.getElementById('quickRepliesPanel').style.display = 'none';
+
+        document.getElementById('emptyState').style.display = 'none';
+        document.getElementById('chatContent').style.display = 'flex';
+        
+        // Get user info from users collection
+        try {
+            const userSnapshot = await database.ref('users').child(userId.replace('user_', '')).once('value');
+            const userData = userSnapshot.val();
+            
+            const displayName = userData?.nickname || userData?.username || 'مستخدم';
+            // عرض المعرف الكامل بدون "user_" في البداية
+            const cleanUserId = userId.replace('user_', '');
+            document.getElementById('currentUserName').innerText = displayName;
+            document.getElementById('currentUserDisplayId').innerText = `(${cleanUserId})`;
+            
+            // Generate avatar
+            const avatar = document.getElementById('userAvatar');
+            if (avatar) {
+                const firstLetter = displayName.charAt(0).toUpperCase();
+                avatar.textContent = firstLetter;
+            }
+        } catch (error) {
+            const chatSnapshot = await database.ref('chats').child(userId).once('value');
+            const chatData = chatSnapshot.val();
+            const displayName = chatData?.username || 'مستخدم';
+            
+            // عرض المعرف الكامل بدون "user_" في البداية
+            const cleanUserId = userId.replace('user_', '');
+            document.getElementById('currentUserName').innerText = displayName;
+            document.getElementById('currentUserDisplayId').innerText = `(${cleanUserId})`;
+            
+            // Generate avatar
+            const avatar = document.getElementById('userAvatar');
+            if (avatar) {
+                const firstLetter = displayName.charAt(0).toUpperCase();
+                avatar.textContent = firstLetter;
+            }
+        }
+        
+        // Clear search input
+        document.getElementById('chatSearchInput').value = "";
+        document.getElementById('adminInput').value = '';
+        
+        // Listen for user status changes
+        userStatusListener = database.ref('chats').child(userId).on('value', (snapshot) => {
+            const chatData = snapshot.val();
+            if (chatData) {
+                updateCurrentUserStatus(chatData);
+            }
+        });
+        
+        // Mark as read
+        await markAsRead(userId);
+        
+        // Load messages
+        loadMessages(userId);
+        loadChats();
+    }
+
+    async function loadMessages(userId) {
+        try {
+            if (messagesListener) {
+                messagesListener();
+            }
+            
+            messagesListener = database.ref('chats').child(userId).child('messages').on('value', (snapshot) => {
+                const messages = [];
+                snapshot.forEach((childSnapshot) => {
+                    messages.push({
+                        firebaseKey: childSnapshot.key,
+                        ...childSnapshot.val()
+                    });
+                });
+                
+                // Sort by time
+                messages.sort((a, b) => new Date(a.time) - new Date(b.time));
+                
+                // Render messages
+                renderMessages(messages);
+                
+                // Check for admin typing
+                checkAdminTyping(userId);
+            });
+            
+        } catch (error) {
+            console.error('Error loading messages:', error);
+            showNotification('❌ خطأ في تحميل الرسائل', 'error');
+        }
+    }
+
+    async function checkAdminTyping(userId) {
+        try {
+            const chatSnapshot = await database.ref('chats').child(userId).once('value');
+            const chatData = chatSnapshot.val();
+            
+            if (chatData && chatData.adminTyping) {
+                showAdminTypingIndicator();
+            }
+        } catch (error) {
+            console.error('Error checking admin typing:', error);
+        }
+    }
+
+    function showAdminTypingIndicator() {
+        const container = document.getElementById('chatMessages');
+        if (!container) return;
+        
+        // Remove existing typing indicator
+        const existingIndicator = document.querySelector('.admin-typing');
+        if (existingIndicator) {
+            existingIndicator.remove();
+        }
+        
+        // Add new typing indicator
+        const indicator = document.createElement('div');
+        indicator.className = 'admin-typing';
+        indicator.innerHTML = `
+            <span class="typing-indicator">
+                فريق الدعم يكتب الآن
+                <span class="typing-dots">
+                    <span></span><span></span><span></span>
+                </span>
+            </span>
+        `;
+        container.appendChild(indicator);
+        container.scrollTop = container.scrollHeight;
+        
+        // Auto remove after 3 seconds
+        setTimeout(() => {
+            if (indicator.parentNode) {
+                indicator.remove();
+            }
+        }, 3000);
+    }
+
+    function renderMessages(messages) {
+        if (isDisplayHidden) {
+            const container = document.getElementById('chatMessages');
+            if (container) {
+                container.innerHTML = `<div class="hidden-notice">
+                    <div>
+                        <i class="fas fa-eye-slash fa-3x" style="opacity:0.2; display:block; margin-bottom:10px;"></i>
+                        محتوى الدردشة مخفي الآن.<br>
+                        <small>اضغط على أيقونة العين لإظهار النص.</small>
+                    </div>
+                </div>`;
+            }
+            return;
+        }
+        
+        if (!activeUserId) return;
+        
+        const container = document.getElementById('chatMessages');
+        const chatSearchKeyword = document.getElementById('chatSearchInput').value.toLowerCase().trim();
+
+        if (!container) return;
+        
+        container.innerHTML = '';
+        messagesMap.clear();
+        
+        if (!messages || messages.length === 0) {
+            container.innerHTML = `
+                <div style="text-align: center; padding: 40px; color: var(--text-secondary);">
+                    <i class="fas fa-comments fa-3x" style="opacity: 0.2;"></i>
+                    <p>لا توجد رسائل بعد</p>
+                </div>
+            `;
+            return;
+        }
+        
+        messages.forEach((msg, index) => {
+            if (msg.hiddenForAdmin) return;
+            
+            const row = document.createElement('div');
+            row.className = `msg-row ${msg.sender}`;
+            row.id = `msg-${msg.firebaseKey}`;
+
+            // تخزين المرجع للوصول السريع
+            messagesMap.set(msg.firebaseKey, { row, msg });
+
+            let content = "";
+            
+            if (msg.isDeleted) {
+                content = `<span style="color:var(--text-secondary); font-style:italic;">
+                    <i class="fas fa-ban"></i> تم حذف هذه الرسالة
+                </span>`;
+            } else {
+                if (msg.type === 'image') {
+                    content = `<img src="${msg.text}" style="max-width: 100%; border-radius: 8px; cursor: pointer;" 
+                           onclick="window.open('${msg.text}', '_blank')">`;
+                } else if (msg.type === 'video') {
+                    content = `<video src="${msg.text}" controls style="max-width: 100%; border-radius: 8px;"></video>`;
+                } else if (msg.type === 'file') {
+                    content = `
+                        <a href="${msg.text}" download="${msg.fileName || 'file'}" class="file-attachment">
+                            <i class="fas fa-file-download fa-2x" style="color:var(--whatsapp-blue)"></i>
+                            <div style="overflow:hidden">
+                                <div style="font-weight:bold; font-size:0.8rem; white-space:nowrap; text-overflow:ellipsis;">
+                                    ${msg.fileName || 'تحميل الملف'}
+                                </div>
+                                <small style="opacity:0.7">اضغط للتحميل</small>
+                            </div>
+                        </a>`;
+                } else {
+                    let displayText = msg.text || "";
+                    if (chatSearchKeyword !== "" && displayText.toLowerCase().includes(chatSearchKeyword)) {
+                        const regex = new RegExp(`(${chatSearchKeyword})`, 'gi');
+                        displayText = displayText.replace(regex, `<span class="highlight">$1</span>`);
+                    }
+                    content = `<span>${displayText}</span>`;
+                }
+            }
+
+            const statusTags = `
+                <div style="display:flex; align-items:center; justify-content:flex-end; gap:4px; margin-top:2px;">
+                    ${msg.isEdited ? '<span class="msg-status-tag">معدلة</span>' : ''}
+                    <small style="font-size:0.65rem; opacity:0.7; color:${msg.sender === 'admin' ? 'rgba(255,255,255,0.7)' : 'var(--text-secondary)'}">
+                        ${formatTime(msg.time)}
+                    </small>
+                    ${msg.sender === 'admin' ? (msg.isRead ? '<i class="fas fa-check-double read-check"></i>' : '<i class="fas fa-check" style="color:var(--text-secondary); font-size:0.7rem;"></i>') : ''}
+                </div>
+            `;
+
+            // Add options button for all messages except deleted ones
+            let optionsButton = '';
+            if (!msg.isDeleted && (msg.sender === 'admin' || msg.sender === 'user')) {
+                optionsButton = `
+                    <div class="msg-options-trigger" onclick="showMessageMenu(event, '${msg.firebaseKey}', '${msg.sender}', '${msg.text.replace(/'/g, "\\'")}')">
+                        <i class="fas fa-ellipsis-v"></i>
+                    </div>
+                `;
+            }
+
+            row.innerHTML = `
+                ${msg.sender === 'admin' ? '' : optionsButton}
+                <div class="msg ${msg.sender}" id="message-content-${msg.firebaseKey}">
+                    <div id="message-text-${msg.firebaseKey}">
+                        ${content}
+                    </div>
+                    ${statusTags}
+                </div>
+                ${msg.sender === 'admin' ? optionsButton : ''}
+            `;
+            container.appendChild(row);
+        });
+
+        container.scrollTop = container.scrollHeight;
+    }
+
+    // Show message options menu
+    function showMessageMenu(event, messageId, sender, messageText) {
+        event.stopPropagation();
+        
+        // Close any existing menu
+        closeAllMenus();
+        
+        // Create new menu
+        const menu = document.createElement('div');
+        menu.className = 'msg-options-menu';
+        menu.style.left = (event.clientX - 150) + 'px';
+        menu.style.top = event.clientY + 'px';
+        
+        let menuItems = '';
+        
+        // Admin can edit only admin messages, but can delete any message
+        if (sender === 'admin' && !messageText.includes('تم حذف هذه الرسالة')) {
+            menuItems += `
+                <div class="msg-option edit" onclick="editMessage('${messageId}', '${messageText.replace(/'/g, "\\'")}')">
+                    <i class="fas fa-edit"></i>
+                    <span>تعديل الرسالة</span>
+                </div>
+            `;
+        }
+        
+        menuItems += `
+            <div class="msg-option delete-for-me" onclick="deleteForMe('${messageId}')">
+                <i class="fas fa-user-slash"></i>
+                <span>حذف من شاشتي</span>
+            </div>
+            <div class="msg-option delete-for-all" onclick="deleteForAll('${messageId}')">
+                <i class="fas fa-trash-alt"></i>
+                <span>حذف للجميع</span>
+            </div>
+        `;
+        
+        menu.innerHTML = menuItems;
+        document.body.appendChild(menu);
+        menu.style.display = 'block';
+        
+        // Close menu when clicking elsewhere
+        setTimeout(() => {
+            document.addEventListener('click', function closeMenu(e) {
+                if (!menu.contains(e.target) && !e.target.closest('.msg-options-trigger')) {
+                    menu.remove();
+                    document.removeEventListener('click', closeMenu);
+                }
+            });
+        }, 10);
+    }
+
+    // Edit message (for admin messages only)
+    function editMessage(messageId, currentText) {
+        // Close any open menu
+        closeAllMenus();
+        
+        // Cancel any existing edit
+        if (editingMsgId && editingMsgId !== messageId) {
+            cancelEditMessage(editingMsgId);
+        }
+        
+        editingMsgId = messageId;
+        
+        const messageContent = document.getElementById(`message-content-${messageId}`);
+        const messageTextDiv = document.getElementById(`message-text-${messageId}`);
+        
+        if (!messageContent || !messageTextDiv) return;
+        
+        // حفظ النص الأصلي
+        const originalHTML = messageTextDiv.innerHTML;
+        
+        // تبديل إلى وضع التعديل
+        messageContent.classList.add('edit-mode');
+        messageTextDiv.innerHTML = `
+            <div class="edit-input">
+                <textarea id="editInput_${messageId}" rows="2">${currentText}</textarea>
+                <div class="edit-buttons">
+                    <button class="edit-btn edit-save" onclick="saveMessageEdit('${messageId}')">
+                        <i class="fas fa-check"></i> حفظ
+                    </button>
+                    <button class="edit-btn edit-cancel" onclick="cancelEditMessage('${messageId}', \`${originalHTML.replace(/`/g, '\\`')}\`)">
+                        <i class="fas fa-times"></i> إلغاء
+                    </button>
+                </div>
+            </div>
+        `;
+        
+        // Focus on edit input
+        setTimeout(() => {
+            const editInput = document.getElementById(`editInput_${messageId}`);
+            if (editInput) {
+                editInput.focus();
+                editInput.select();
+            }
+        }, 100);
+    }
+
+    // Cancel edit and restore original message
+    function cancelEditMessage(messageId, originalHTML = null) {
+        const messageContent = document.getElementById(`message-content-${messageId}`);
+        const messageTextDiv = document.getElementById(`message-text-${messageId}`);
+        
+        if (messageContent && messageTextDiv) {
+            messageContent.classList.remove('edit-mode');
+            
+            if (originalHTML) {
+                messageTextDiv.innerHTML = originalHTML;
+            } else {
+                // إعادة تحميل الرسالة من Firebase
+                loadSingleMessage(messageId);
+            }
+        }
+        
+        editingMsgId = null;
+    }
+
+    // Load single message from Firebase
+    async function loadSingleMessage(messageId) {
+        try {
+            const snapshot = await database.ref('chats').child(activeUserId).child('messages').child(messageId).once('value');
+            const msg = snapshot.val();
+            
+            if (msg) {
+                const messageContent = document.getElementById(`message-content-${messageId}`);
+                const messageTextDiv = document.getElementById(`message-text-${messageId}`);
+                
+                if (messageContent && messageTextDiv) {
+                    let content = "";
+                    
+                    if (msg.isDeleted) {
+                        content = `<span style="color:var(--text-secondary); font-style:italic;">
+                            <i class="fas fa-ban"></i> تم حذف هذه الرسالة
+                        </span>`;
+                    } else if (msg.type === 'text') {
+                        const urlPattern = /(\b(https?|ftp|file):\/\/[-A-Z0-9+&@#\/%?=~_|!:,.;]*[-A-Z0-9+&@#\/%=~_|])/ig;
+                        const linkedText = msg.text.replace(urlPattern, function(url) {
+                            return `<a href="${url}" target="_blank" style="color:inherit; text-decoration:underline;">${url}</a>`;
+                        });
+                        content = `<span>${linkedText}</span>`;
+                    }
+                    
+                    messageTextDiv.innerHTML = content;
+                    
+                    // تحديث علامة التعديل
+                    const statusElement = messageContent.querySelector('.msg-status-tag');
+                    if (statusElement) {
+                        if (msg.isEdited) {
+                            statusElement.innerHTML = 'معدلة';
+                        } else {
+                            statusElement.innerHTML = '';
+                        }
+                    }
+                }
+            }
+        } catch (error) {
+            console.error('Error loading single message:', error);
+        }
+    }
+
+    // Save message edit
+    async function saveMessageEdit(messageId) {
+        const editInput = document.getElementById(`editInput_${messageId}`);
+        if (!editInput) return;
+        
+        const newText = editInput.value.trim();
+        
+        if (!newText) {
+            showNotification('⚠️ لا يمكن ترك الرسالة فارغة', 'warning');
+            return;
+        }
+        
+        try {
+            // تحديث في Firebase
+            await database.ref('chats').child(activeUserId).child('messages').child(messageId).update({
+                text: newText,
+                isEdited: true,
+                time: new Date().toISOString()
+            });
+            
+            // تحديث الواجهة مباشرة
+            const messageContent = document.getElementById(`message-content-${messageId}`);
+            const messageTextDiv = document.getElementById(`message-text-${messageId}`);
+            
+            if (messageContent && messageTextDiv) {
+                messageContent.classList.remove('edit-mode');
+                
+                // عرض النص الجديد مع الروابط
+                const urlPattern = /(\b(https?|ftp|file):\/\/[-A-Z0-9+&@#\/%?=~_|!:,.;]*[-A-Z0-9+&@#\/%=~_|])/ig;
+                const linkedText = newText.replace(urlPattern, function(url) {
+                    return `<a href="${url}" target="_blank" style="color:inherit; text-decoration:underline;">${url}</a>`;
+                });
+                
+                messageTextDiv.innerHTML = `<span>${linkedText}</span>`;
+                
+                // تحديث علامة "معدلة"
+                const statusElement = messageContent.querySelector('.msg-status-tag');
+                if (statusElement) {
+                    statusElement.innerHTML = 'معدلة';
+                } else {
+                    // إضافة علامة "معدلة" إذا لم تكن موجودة
+                    const timeElement = messageContent.querySelector('small');
+                    if (timeElement) {
+                        const statusTag = document.createElement('span');
+                        statusTag.className = 'msg-status-tag';
+                        statusTag.innerHTML = 'معدلة';
+                        timeElement.parentElement.insertBefore(statusTag, timeElement);
+                    }
+                }
+            }
+            
+            editingMsgId = null;
+            showNotification('✅ تم تعديل الرسالة بنجاح', 'success');
+            
+        } catch (error) {
+            console.error('Error saving edit:', error);
+            showNotification('❌ خطأ في تعديل الرسالة', 'error');
+        }
+    }
+
+    // Delete for me (hide from admin view)
+    async function deleteForMe(messageId) {
+        if (!confirm('هل تريد حذف هذه الرسالة من شاشتك فقط؟')) return;
+        
+        try {
+            await database.ref('chats').child(activeUserId).child('messages').child(messageId).update({
+                hiddenForAdmin: true
+            });
+            
+            // إخفاء الرسالة مباشرة
+            const row = document.getElementById(`msg-${messageId}`);
+            if (row) {
+                row.style.display = 'none';
+            }
+            
+            showNotification('✅ تم حذف الرسالة من شاشتك', 'success');
+        } catch (error) {
+            showNotification('❌ خطأ في حذف الرسالة', 'error');
+        }
+    }
+
+    // Delete for all (mark as deleted for everyone)
+    async function deleteForAll(messageId) {
+        if (!confirm('هل تريد حذف هذه الرسالة نهائياً للطرفين؟')) return;
+        
+        try {
+            await database.ref('chats').child(activeUserId).child('messages').child(messageId).update({
+                isDeleted: true,
+                text: "تم حذف هذه الرسالة"
+            });
+            
+            // تحديث الواجهة مباشرة
+            const messageTextDiv = document.getElementById(`message-text-${messageId}`);
+            if (messageTextDiv) {
+                messageTextDiv.innerHTML = `
+                    <span style="color:var(--text-secondary); font-style:italic;">
+                        <i class="fas fa-ban"></i> تم حذف هذه الرسالة
+                    </span>`;
+                
+                // إخفاء أزرار الخيارات
+                const optionsTrigger = document.querySelector(`#msg-${messageId} .msg-options-trigger`);
+                if (optionsTrigger) {
+                    optionsTrigger.style.display = 'none';
+                }
+            }
+            
+            showNotification('✅ تم حذف الرسالة للجميع', 'success');
+        } catch (error) {
+            showNotification('❌ خطأ في حذف الرسالة', 'error');
+        }
+    }
+
+    // Delete all my messages (hide all admin messages from admin view)
+    async function deleteAllMyMessages() {
+        if (!activeUserId) return;
+        
+        if (!confirm('هل تريد حذف جميع رسائلك من هذه المحادثة من شاشتك فقط؟')) return;
+        
+        try {
+            const messagesRef = database.ref('chats').child(activeUserId).child('messages');
+            const snapshot = await messagesRef.once('value');
+            
+            const updates = {};
+            snapshot.forEach((childSnapshot) => {
+                const msg = childSnapshot.val();
+                if (msg.sender === 'admin' && !msg.hiddenForAdmin) {
+                    updates[`${childSnapshot.key}/hiddenForAdmin`] = true;
+                    
+                    // إخفاء الرسالة مباشرة في الواجهة
+                    const row = document.getElementById(`msg-${childSnapshot.key}`);
+                    if (row) {
+                        row.style.display = 'none';
+                    }
+                }
+            });
+            
+            if (Object.keys(updates).length > 0) {
+                await messagesRef.update(updates);
+                showNotification('✅ تم حذف جميع رسائلك من شاشتك', 'success');
+            } else {
+                showNotification('ℹ️ لا توجد رسائل خاصة بك لحذفها', 'info');
+            }
+        } catch (error) {
+            showNotification('❌ خطأ في حذف الرسائل', 'error');
+        }
+    }
+
+    async function markAsRead(userId) {
+        try {
+            // Mark all user messages as read
+            const messagesRef = database.ref('chats').child(userId).child('messages');
+            const snapshot = await messagesRef.once('value');
+            
+            const updates = {};
+            snapshot.forEach((childSnapshot) => {
+                const msg = childSnapshot.val();
+                if (msg.sender === 'user' && !msg.isRead) {
+                    updates[`${childSnapshot.key}/isRead`] = true;
+                }
+            });
+            
+            if (Object.keys(updates).length > 0) {
+                await messagesRef.update(updates);
+            }
+            
+            // Reset unread count
+            await database.ref('chats').child(userId).update({
+                unreadCount: 0
+            });
+            
+        } catch (error) {
+            console.error('Error marking as read:', error);
+        }
+    }
+
+    function handleInputKeyPress(event) {
+        if (event.key === 'Enter' && !event.shiftKey) {
+            event.preventDefault();
+            sendReply();
+        } else {
+            setAdminTyping(true);
+        }
+    }
+
+    async function sendReply() {
+        const input = document.getElementById('adminInput');
+        const text = input.value.trim();
+        
+        if (!text || !activeUserId) return;
+        
+        if (editingMsgId !== null) {
+            // Edit existing message
+            try {
+                await database.ref('chats').child(activeUserId).child('messages').child(editingMsgId).update({
+                    text: text,
+                    isEdited: true,
+                    time: new Date().toISOString()
+                });
+                
+                editingMsgId = null;
+                showNotification('✅ تم تعديل الرسالة', 'success');
+            } catch (error) {
+                showNotification('❌ خطأ في تعديل الرسالة', 'error');
+            }
+        } else {
+            // Send new message
+            await sendMessage('admin', text, 'text');
+        }
+        
+        input.value = '';
+        setAdminTyping(false);
+    }
+
+    async function toggleArchive(userId, e) {
+        e.stopPropagation();
+        try {
+            const chatRef = database.ref('chats').child(userId);
+            const snapshot = await chatRef.once('value');
+            const chatData = snapshot.val() || {};
+            
+            await chatRef.update({
+                isArchived: !chatData.isArchived,
+                isHidden: false // Ensure it's not hidden when archiving/unarchiving
+            });
+            
+            showNotification(chatData.isArchived ? '✅ تم إخراج المحادثة من الأرشيف' : '✅ تم أرشفة المحادثة', 'success');
+            loadChats();
+        } catch (error) {
+            showNotification('❌ خطأ في تحديث الأرشيف', 'error');
+        }
+    }
+
+    // إخفاء/إظهار النص فقط
+    function hideDisplay(userId, e) {
+        e.stopPropagation();
+        
+        isDisplayHidden = !isDisplayHidden;
+        
+        if (activeUserId === userId) {
+            // إعادة تحميل الرسائل مع حالة الإخفاء الجديدة
+            loadMessages(userId);
+        }
+        
+        showNotification(isDisplayHidden ? '✅ تم إخفاء محتوى المحادثة' : '✅ تم إظهار محتوى المحادثة', 'success');
+        
+        // تحديث أيقونة العين في القائمة
+        loadChats();
+    }
+
+    // إنهاء المحادثة - إصلاح الدالة
+    async function endChatOfficial() {
+        if (!activeUserId) {
+            showNotification('⚠️ يرجى تحديد محادثة أولاً', 'warning');
+            return;
+        }
+        
+        if (!confirm("هل تريد إنهاء هذه المحادثة بشكل رسمي؟ سيتم إرسال رسالة إنهاء للمستخدم.")) return;
+        
+        try {
+            // إرسال رسالة إنهاء المحادثة
+            await sendMessage('admin', "تم إنهاء المحادثة من خلال فريق الدعم. شكراً لكم.", 'text');
+            
+            // تحديث حالة المحادثة
+            await database.ref('chats').child(activeUserId).update({
+                isArchived: true,
+                isHidden: false
+            });
+            
+            showNotification('✅ تم إنهاء المحادثة وأرشفتها', 'success');
+            
+            // تحديث القائمة
+            loadChats();
+            
+        } catch (error) {
+            console.error('Error ending chat:', error);
+            showNotification('❌ خطأ في إنهاء المحادثة', 'error');
+        }
+    }
+
+    // حذف نهائي للمحادثة - إصلاح الدالة
+    async function deleteFullConversation() {
+        if (!activeUserId) {
+            showNotification('⚠️ يرجى تحديد محادثة أولاً', 'warning');
+            return;
+        }
+        
+        if (!confirm("تحذير: حذف كامل المحادثة نهائياً! سيتم حذف جميع الرسائل ولا يمكن استرجاعها.")) return;
+        
+        try {
+            // حذف جميع الرسائل أولاً
+            const messagesRef = database.ref('chats').child(activeUserId).child('messages');
+            await messagesRef.remove();
+            
+            // حذف بيانات المحادثة
+            await database.ref('chats').child(activeUserId).remove();
+            
+            // حذف بيانات المستخدم إذا كانت موجودة
+            const cleanUserId = activeUserId.replace('user_', '');
+            await database.ref('users').child(cleanUserId).remove();
+            
+            // إغلاق نافذة المحادثة
+            activeUserId = null;
+            document.getElementById('chatContent').style.display = 'none';
+            document.getElementById('emptyState').style.display = 'flex';
+            
+            showNotification('✅ تم حذف المحادثة نهائياً', 'success');
+            
+            // تحديث القائمة
+            loadChats();
+            
+        } catch (error) {
+            console.error('Error deleting conversation:', error);
+            showNotification('❌ خطأ في حذف المحادثة', 'error');
+        }
+    }
+
+    function refreshChat() {
+        if (activeUserId) {
+            loadMessages(activeUserId);
+            showNotification('🔄 جاري تحديث المحادثة...', 'info');
+        }
+    }
+
+    function copyToClipboard(text, event) {
+        event.stopPropagation();
+        navigator.clipboard.writeText(text).then(() => {
+            const icon = event.target;
+            const originalClass = icon.className;
+            icon.className = 'fas fa-check';
+            icon.style.color = 'var(--success)';
+            setTimeout(() => {
+                icon.className = originalClass;
+                icon.style.color = '';
+            }, 1500);
+        });
+    }
+
+    function handleChatSearch() {
+        // Trigger re-render with search highlighting
+        if (activeUserId) {
+            loadMessages(activeUserId);
+        }
+    }
+
+    function switchTab(tab) {
+        currentTab = tab;
+        document.getElementById('tabActive').classList.toggle('active', tab === 'active');
+        document.getElementById('tabEscalated').classList.toggle('active', tab === 'escalated');
+        document.getElementById('tabArchived').classList.toggle('active', tab === 'archived');
+        loadChats();
+    }
+
+    function formatTime(isoStr) {
+        try {
+            const d = new Date(isoStr);
+            return d.getHours().toString().padStart(2,'0') + ":" + d.getMinutes().toString().padStart(2, '0');
+        } catch (e) {
+            return '--:--';
+        }
+    }
+
+    function playNotificationSound() {
+        const sound = document.getElementById('notifSound');
+        sound.currentTime = 0;
+        sound.play().catch(e => console.log("خطأ في تشغيل الصوت: ", e));
+    }
+
+    function showNotification(message, type = 'info') {
+        const notification = document.getElementById('notification');
+        if (!notification) return;
+        
+        notification.textContent = message;
+        notification.style.background = type === 'error' ? 'var(--danger)' : 
+                                      type === 'warning' ? 'var(--warning)' : 
+                                      type === 'success' ? 'var(--success)' : 'var(--whatsapp-green-light)';
+        notification.style.display = 'block';
+        
+        setTimeout(() => {
+            notification.style.display = 'none';
+        }, 3000);
+    }
+
+    // Initialize
+    window.onload = function() {
+        loadChats();
+        loadQuickReplies();
+        showNotification('✅ تم الاتصال بنظام إدارة المحادثات', 'success');
+    };
+
+    // Cleanup on unload
+    window.onbeforeunload = function() {
+        if (messagesListener) {
+            messagesListener();
+        }
+        if (chatsListener) {
+            chatsListener();
+        }
+        if (userStatusListener) {
+            userStatusListener();
+        }
+        setAdminTyping(false);
+    };
+</script>
+</body>
+</html>
